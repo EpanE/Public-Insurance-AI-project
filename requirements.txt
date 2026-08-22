@@ -1,0 +1,7 @@
+openai
+chromadb
+sentence-transformers
+pillow
+customtkinter
+python-dotenv
+PyYAML

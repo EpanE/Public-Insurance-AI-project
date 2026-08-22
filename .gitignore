@@ -1,0 +1,14 @@
+venv/
+.env
+data/
+__pycache__/
+*.pyc
+
+# local Claude Code settings, machine-specific
+.claude/settings.local.json
+
+# Obsidian workspace state (local paths, not shared)
+md/.obsidian/workspace.json
+
+# source PDF — regenerate md/ from it via pdf2md.py, don't track 5MB binary
+*.pdf
