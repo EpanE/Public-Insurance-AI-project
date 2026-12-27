@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 
 from PIL import Image
 
-from core import i18n, llm, rag
+from core import i18n, llm, perf, rag
 
 _NO_TEXT_MARKERS = ("tiada teks", "no text")
 
@@ -40,6 +40,7 @@ def scan(image: Image.Image, lang: str | None = None) -> ScanResult:
     vision = llm.ask_about_image(image, i18n.transcribe_prompt(lang))
     extracted = vision.text.strip()
     if _looks_empty(extracted):
+        perf.note(outcome="no_text")
         return ScanResult("", i18n.t("no_text", lang), [], vision.tokens)
     answer = rag.answer(extracted, lang=lang)
     return ScanResult(extracted, answer.text, answer.sources, vision.tokens + answer.tokens)

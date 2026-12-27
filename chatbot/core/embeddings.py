@@ -11,6 +11,7 @@ from functools import lru_cache
 
 from sentence_transformers import SentenceTransformer
 
+from core import perf
 from core.config import settings
 
 
@@ -32,4 +33,9 @@ def embed_passages(texts: list[str]) -> list[list[float]]:
 
 def embed_query(text: str) -> list[float]:
     payload = f"query: {text}" if _needs_prefix() else text
-    return _model().encode(payload, normalize_embeddings=True).tolist()
+    if _model.cache_info().currsize == 0:
+        with perf.stage("model_load"):
+            _model()
+        perf.note(cold=True)
+    with perf.stage("embed"):
+        return _model().encode(payload, normalize_embeddings=True).tolist()

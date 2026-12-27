@@ -50,6 +50,8 @@ class Settings:
     # Longest edge an uploaded screenshot is downscaled to. Image tokens
     # dominate the cost of a scan and typed exam text reads fine at this size.
     max_image_edge: int = int(os.getenv("MAX_IMAGE_EDGE", "1600"))
+    # Timings per request in logs/<date>/. PERF_LOG=0 turns it off.
+    perf_log: bool = os.getenv("PERF_LOG", "1").strip().lower() not in ("0", "false", "no", "off")
     max_chunk_chars: int = 1200
     chunk_overlap_chars: int = 150
 

@@ -20,7 +20,7 @@ import tkinter as tk
 
 from PIL import Image, ImageGrab
 
-from core import i18n, prefs
+from core import i18n, perf, prefs
 from core import scan as scan_mod
 from core.threading_util import run_async
 
@@ -356,7 +356,9 @@ class ScanOverlay(tk.Toplevel):
         )
 
     def on_scan(self) -> None:
-        image = self.grab_region()
+        trace = perf.Trace("scan", self.lang)
+        with trace.stage("screen_capture"):
+            image = self.grab_region()
         if image.width < 8 or image.height < 8:
             self.panel.render_error(ValueError(i18n.t("empty_capture", self.lang)))
             self.panel.show_below(self)
@@ -367,9 +369,9 @@ class ScanOverlay(tk.Toplevel):
         self.panel.show_below(self)
         run_async(
             self,
-            lambda: self.session.run(image, lang),
-            self._on_answer,
-            self._on_error,
+            trace.wrap(lambda: self.session.run(image, lang)),
+            trace.on_done(self._on_answer),
+            trace.on_error(self._on_error),
             busy=self._busy,
         )
 

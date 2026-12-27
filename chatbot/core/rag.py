@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from core import embeddings, i18n, llm, vectorstore
+from core import embeddings, i18n, llm, perf, vectorstore
 from core.config import settings
 
 
@@ -19,9 +19,14 @@ class Answer:
 
 
 def retrieve(question: str, k: int | None = None, root: str | None = None) -> list[dict]:
-    col = vectorstore.get_collection()
     where = {"root": root} if root else None
-    return vectorstore.query(col, embeddings.embed_query(question), k or settings.top_k, where)
+    vector = embeddings.embed_query(question)
+    with perf.stage("vector_search"):
+        col = vectorstore.get_collection()
+        hits = vectorstore.query(col, vector, k or settings.top_k, where)
+    if hits:
+        perf.note(best_distance=round(min(h["distance"] for h in hits), 4))
+    return hits
 
 
 def build_prompt(question: str, hits: list[dict]) -> str:
@@ -49,8 +54,11 @@ def answer(
     root: str | None = None,
     lang: str | None = None,
 ) -> Answer:
+    perf.note(question_chars=len(question))
     hits = retrieve(question, k, root)
     if not hits:
+        perf.note(outcome="no_notes")
         return Answer(i18n.t("no_notes", lang))
     reply = llm.complete(i18n.system_prompt(lang), build_prompt(question, hits))
+    perf.note(answer_chars=len(reply.text))
     return Answer(reply.text, cite(hits), reply.tokens)
