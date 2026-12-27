@@ -19,6 +19,7 @@ from functools import lru_cache
 from PIL import Image
 from openai import OpenAI
 
+from core import perf
 from core.config import settings
 
 
@@ -50,6 +51,22 @@ def _reply(resp) -> Reply:
     )
 
 
+def _note_usage(call: str, resp) -> None:
+    """Log token counts under `call` ("answer" or "vision"). Reasoning tokens are
+    time spent before the visible answer, and cached prompt tokens make a
+    repeated question look faster than a new one."""
+    usage = getattr(resp, "usage", None)
+    details = getattr(usage, "completion_tokens_details", None)
+    perf.note(
+        **{
+            f"{call}_prompt_tokens": getattr(usage, "prompt_tokens", 0) or 0,
+            f"{call}_completion_tokens": getattr(usage, "completion_tokens", 0) or 0,
+            f"{call}_reasoning_tokens": getattr(details, "reasoning_tokens", 0) or 0,
+            f"{call}_cached_tokens": getattr(usage, "prompt_cache_hit_tokens", 0) or 0,
+        }
+    )
+
+
 def _prepare(image: Image.Image) -> str:
     """PIL image -> base64 JPEG data payload, downscaled to a sane edge length.
 
@@ -71,33 +88,41 @@ def _prepare(image: Image.Image) -> str:
 
 
 def complete(system: str, user: str, model: str | None = None) -> Reply:
-    resp = _client().chat.completions.create(
-        model=model or settings.llm_model,
-        messages=[
-            {"role": "system", "content": system},
-            {"role": "user", "content": user},
-        ],
-    )
+    with perf.stage("answer_call"):
+        resp = _client().chat.completions.create(
+            model=model or settings.llm_model,
+            messages=[
+                {"role": "system", "content": system},
+                {"role": "user", "content": user},
+            ],
+        )
+    _note_usage("answer", resp)
     return _reply(resp)
 
 
 def ask_about_image(image: Image.Image, question: str, model: str | None = None) -> Reply:
     """`image` is a PIL.Image. Sent straight to the vision model — no OCR step,
     no vector store, nothing persisted."""
-    b64 = _prepare(image)
-    resp = _client().chat.completions.create(
-        model=model or settings.vision_model,
-        messages=[
-            {
-                "role": "user",
-                "content": [
-                    {
-                        "type": "image_url",
-                        "image_url": {"url": f"data:image/jpeg;base64,{b64}"},
-                    },
-                    {"type": "text", "text": question},
-                ],
-            }
-        ],
-    )
-    return _reply(resp)
+    with perf.stage("image_prep"):
+        b64 = _prepare(image)
+    perf.note(image_kb=round(len(b64) * 3 / 4 / 1024, 1))
+    with perf.stage("vision_call"):
+        resp = _client().chat.completions.create(
+            model=model or settings.vision_model,
+            messages=[
+                {
+                    "role": "user",
+                    "content": [
+                        {
+                            "type": "image_url",
+                            "image_url": {"url": f"data:image/jpeg;base64,{b64}"},
+                        },
+                        {"type": "text", "text": question},
+                    ],
+                }
+            ],
+        )
+    _note_usage("vision", resp)
+    reply = _reply(resp)
+    perf.note(vision_chars=len(reply.text))
+    return reply

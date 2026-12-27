@@ -78,6 +78,46 @@ is visible rather than guessed. Screenshots are downscaled to
 `MAX_IMAGE_EDGE` (1600px) before upload, since image tokens dominate the cost
 of a scan.
 
+## Performance logs
+
+Every request is timed stage by stage and written to a folder for the day the
+app was started, so different days never mix:
+
+```
+logs/
+  2026-12-27/
+    usage.jsonl       real use, one line per request
+    benchmark.jsonl   benchmark runs only
+    report.txt        open in Notepad
+  report-all.txt      all dates together
+```
+
+```
+python perf_report.py                    # latest date
+python perf_report.py --date 2026-12-27  # one date
+python perf_report.py --all              # every date, best for deciding what to change
+python perf_report.py --compare TOP_K    # did changing a setting help?
+python perf_benchmark.py                 # 20 questions + 5 scans, about 30 PAID API calls
+```
+
+- Launches on the same day share a file but have their own run id, and the
+  report lists them separately.
+- Only timings, sizes, token counts and settings are logged, never question,
+  answer or scanned text. Failures log the error type and stage only.
+- The report suggests what to change once a path (typed, scan, clipboard,
+  startup) has 20 answered requests.
+- Startup is timed for `chat_app.py` only, not the standalone scan box.
+- `logs/` is gitignored and nothing in it is deleted automatically.
+  `PERF_LOG=0` in `.env` turns logging off.
+
+## Tests
+
+```
+python -m unittest discover -s tests -t . -v
+```
+
+No API calls: every model reply is fake.
+
 ## Layout
 
 | File | Role |
@@ -92,8 +132,11 @@ of a scan.
 | `core/rag.py` | retrieve → prompt → answer |
 | `core/scan.py` | screen scan pipeline: transcribe → retrieve → answer |
 | `core/overlay.py` | the floating scan box and its result panel |
+| `core/perf.py` | times each request and writes `logs/<date>/` |
 | `core/threading_util.py` | run blocking calls off the UI thread |
 | `eval_retrieval.py` | chapter hit-rate against the self-assessment questions |
+| `perf_report.py` | turns the logs into a text report with suggestions |
+| `perf_benchmark.py` | fixed question set for before/after timing (paid calls) |
 | `chat_app.py` | customtkinter GUI |
 
 ## Notes on the corpus

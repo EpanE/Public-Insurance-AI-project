@@ -9,6 +9,10 @@ resent, so the tenth question costs the same as the first.
 """
 from __future__ import annotations
 
+import time
+
+_T0 = time.perf_counter()  # before the slow imports, so startup time includes them
+
 import ctypes
 import sys
 import tkinter as tk
@@ -16,9 +20,11 @@ import tkinter as tk
 import customtkinter as ctk
 from PIL import Image, ImageGrab
 
-from core import i18n, llm, prefs, rag, theme, widgets
+from core import i18n, llm, perf, prefs, rag, theme, widgets
 from core.overlay import ScanOverlay, enable_dpi_awareness
 from core.threading_util import run_async
+
+_IMPORTS_MS = (time.perf_counter() - _T0) * 1000
 
 enable_dpi_awareness()
 theme.load_fonts()
@@ -266,8 +272,14 @@ class ChatApp(ctk.CTk):
         widgets.add_error(self.chat, f"[{self._t('error')}] {type(exc).__name__}: {exc}")
         self._scroll_to_bottom()
 
-    def _run(self, work, on_done) -> None:
-        run_async(self, work, on_done, self._error, busy=self._busy)
+    def _run(self, trace: perf.Trace, work, on_done) -> None:
+        run_async(
+            self,
+            trace.wrap(work),
+            trace.on_done(on_done),
+            trace.on_error(self._error),
+            busy=self._busy,
+        )
 
     # ---------- language ----------
 
@@ -302,11 +314,13 @@ class ChatApp(ctk.CTk):
         question = self.entry.get().strip()
         if not question:
             return
-        self.entry.delete(0, tk.END)
         lang = self.lang
+        trace = perf.Trace("typed", lang)
+        self.entry.delete(0, tk.END)
         widgets.add_user_turn(self.chat, question, lang)
         self._show_busy(self._t("searching"))
         self._run(
+            trace,
             lambda: rag.answer(question, lang=lang),
             lambda ans: self._on_answer(ans),
         )
@@ -321,6 +335,7 @@ class ChatApp(ctk.CTk):
 
         Reads whatever Win+Shift+S left on the clipboard. grabclipboard()
         returns an Image, a list of file paths, or None — all three happen."""
+        started = time.perf_counter()
         grabbed = ImageGrab.grabclipboard()
         if isinstance(grabbed, list):
             paths = [p for p in grabbed if p.lower().endswith((".png", ".jpg", ".jpeg", ".bmp"))]
@@ -337,12 +352,15 @@ class ChatApp(ctk.CTk):
             return
 
         lang = self.lang
+        trace = perf.Trace("clipboard", lang, started=started)
         question = self.entry.get().strip() or i18n.transcribe_prompt(lang)
+        trace.fields["question_chars"] = len(question)
         self.entry.delete(0, tk.END)
         widgets.add_user_turn(self.chat, f"{self._t('you_image')}: {question}", lang)
         self._show_busy(self._t("sending_image"))
         # Straight to the vision model: no vector store, nothing persisted.
         self._run(
+            trace,
             lambda: llm.ask_about_image(image, question),
             lambda reply: self._on_image_reply(reply),
         )
@@ -354,4 +372,10 @@ class ChatApp(ctk.CTk):
 
 
 if __name__ == "__main__":
-    ChatApp().mainloop()
+    startup = perf.Trace("startup", started=_T0)
+    startup.add_ms("imports", _IMPORTS_MS)
+    with startup.stage("window"):
+        app = ChatApp()
+    startup.lang = app.lang
+    app.after_idle(startup.finish)
+    app.mainloop()
