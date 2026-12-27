@@ -34,6 +34,10 @@ python chat_app.py         # the GUI
 python -m core.overlay     # just the scan box, no chat window
 ```
 
+Or just double-click `run.bat` — it checks the venv, the API key and the
+index (offering to build it if missing), then starts the GUI. A console window
+stays behind the app so a crash leaves its traceback readable.
+
 `ingest.py` rebuilds from scratch each run — fine at this corpus size.
 
 ## The scan box

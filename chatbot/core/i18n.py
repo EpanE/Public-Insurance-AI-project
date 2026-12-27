@@ -13,6 +13,8 @@ DEFAULT = "ms"
 STRINGS: dict[str, dict[str, str]] = {
     "ms": {
         "title": "Nota Insurans — DeepSeek RAG",
+        "app_name": "Nota Insurans",
+        "subtitle": "DeepSeek RAG · nota peperiksaan pra-kontrak",
         "send": "Hantar",
         "ask_placeholder": "Tanya soalan tentang nota...",
         "clipboard": "Baca Papan Klip",
@@ -43,6 +45,8 @@ STRINGS: dict[str, dict[str, str]] = {
     },
     "en": {
         "title": "Insurance Notes — DeepSeek RAG",
+        "app_name": "Nota Insurans",
+        "subtitle": "DeepSeek RAG · pre-contract exam notes",
         "send": "Send",
         "ask_placeholder": "Ask a question about the notes...",
         "clipboard": "Read Clipboard",

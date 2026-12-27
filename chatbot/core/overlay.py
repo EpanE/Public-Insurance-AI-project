@@ -30,11 +30,13 @@ BAR_H = 34
 MIN_W, MIN_H = 220, 140
 GRIP = 16
 
-BAR_BG = "#1f2430"
-BAR_FG = "#e6e9ef"
-ACCENT = "#e11d48"
-PANEL_BG = "#141821"
-MUTED = "#8b93a7"
+BAR_BG = "#2E2B25"
+BAR_FG = "#F9F4ED"
+ACCENT = "#C67139"
+ACCENT_DARK = "#8C491A"
+PANEL_BG = "#F9F4ED"
+PANEL_FG = "#201E1D"
+MUTED = "#6B6357"
 
 
 def enable_dpi_awareness() -> None:
@@ -97,21 +99,21 @@ class ResultPanel(tk.Toplevel):
             body,
             wrap="word",
             bg=PANEL_BG,
-            fg=BAR_FG,
+            fg=PANEL_FG,
             relief="flat",
             font=("Segoe UI", 10),
             padx=10,
             pady=8,
             height=12,
             width=64,
-            insertbackground=BAR_FG,
+            insertbackground=PANEL_FG,
         )
         scrollbar = tk.Scrollbar(body, command=self.text.yview)
         self.text.configure(yscrollcommand=scrollbar.set, state="disabled")
         scrollbar.pack(side="right", fill="y")
         self.text.pack(side="left", fill="both", expand=True)
         self.text.tag_configure("muted", foreground=MUTED, font=("Segoe UI", 8))
-        self.text.tag_configure("head", foreground=ACCENT, font=("Segoe UI", 9, "bold"))
+        self.text.tag_configure("head", foreground=ACCENT_DARK, font=("Segoe UI", 9, "bold"))
 
         self.footer = tk.Label(
             wrap, text="", bg=PANEL_BG, fg=MUTED, anchor="w", font=("Segoe UI", 8)
@@ -218,7 +220,7 @@ class ScanOverlay(tk.Toplevel):
             relief="flat",
             bd=0,
             padx=14,
-            activebackground="#be123c",
+            activebackground=ACCENT_DARK,
             activeforeground="white",
             font=("Segoe UI", 9, "bold"),
             cursor="hand2",
