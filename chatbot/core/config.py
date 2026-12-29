@@ -43,7 +43,11 @@ class Settings:
     chroma_path: Path = PROJECT_ROOT / os.getenv("CHROMA_PATH", "data/chroma_db")
     collection: str = "notes"
     corpus_roots: dict[str, Path] = field(
-        default_factory=lambda: _parse_roots(os.getenv("CORPUS_ROOTS", "insurance=md"))
+        default_factory=lambda: _parse_roots(os.getenv("CORPUS_ROOTS", "notes=notes"))
+    )
+    # File names to leave out of the index, "a.md;b.md": contents pages, answer keys.
+    skip_files: frozenset[str] = frozenset(
+        name.strip() for name in os.getenv("SKIP_FILES", "").split(";") if name.strip()
     )
     top_k: int = int(os.getenv("TOP_K", "6"))
     default_lang: str = os.getenv("DEFAULT_LANG", "ms")

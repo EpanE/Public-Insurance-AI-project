@@ -8,8 +8,17 @@ __pycache__/
 # local Claude Code settings, machine-specific
 .claude/settings.local.json
 
-# Obsidian workspace state (local paths, not shared)
-md/.obsidian/workspace.json
+# Your own notes. Never commit them: they may be someone else's copyright.
+chatbot/notes/*
+!chatbot/notes/.gitkeep
 
-# source PDF — regenerate md/ from it via pdf2md.py, don't track 5MB binary
+# Third-party exam material removed from this repo. Local copies stay private.
+/md/
+/chatbot/md/
+/exam_simulation.html
+/exam/exam_simulation.html
+/exam/deploy/
+/chatbot/Nota Insurans - Standalone.html
+/pdf2md.py
+/chatbot/pdf2md.py
 *.pdf

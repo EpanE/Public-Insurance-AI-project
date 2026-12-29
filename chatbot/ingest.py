@@ -1,8 +1,9 @@
 """Rebuild the vector index from every root in CORPUS_ROOTS.
 
-Full rebuild each run. That is fine for the 34 insurance chapters (~2 min);
-if a large personal vault is added, revisit and hash files for incremental
-re-ingest.
+Full rebuild each run. That is fine for a few dozen chapters (~2 min); if a
+large personal vault is added, revisit and hash files for incremental re-ingest.
+
+Exit codes: 0 indexed, 2 no notes found (an existing index is left alone).
 """
 from __future__ import annotations
 
@@ -14,8 +15,7 @@ from core import embeddings, vectorstore
 from core.chunker import chunk_markdown
 from core.config import settings
 
-# Pure navigation/answer-key files: no knowledge to retrieve, only noise.
-SKIP_FILES = {"00 - Kandungan.md", "31 - Jawapan.md"}
+NO_NOTES = 2
 
 
 def collect(roots: dict[str, Path]):
@@ -27,7 +27,7 @@ def collect(roots: dict[str, Path]):
         files = sorted(root.rglob("*.md"))
         kept = 0
         for path in files:
-            if path.name in SKIP_FILES:
+            if path.name in settings.skip_files:
                 continue
             c, _questions = chunk_markdown(
                 path,
@@ -46,8 +46,9 @@ def main() -> int:
     print(f"Roots: {', '.join(f'{k}={v}' for k, v in settings.corpus_roots.items())}")
     chunks = collect(settings.corpus_roots)
     if not chunks:
-        print("Nothing to index.")
-        return 1
+        print("No notes to index. Add your own .md files to the notes folder,")
+        print("or try the sample: set CORPUS_ROOTS=sample=samples in .env.")
+        return NO_NOTES
 
     print(f"Embedding {len(chunks)} chunks with {settings.embed_model} ...")
     vectors = embeddings.embed_passages([c.text for c in chunks])

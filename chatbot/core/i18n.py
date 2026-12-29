@@ -2,7 +2,7 @@
 
 Two languages: `ms` (Bahasa Malaysia, the language of the corpus) and `en`.
 Retrieval is language-agnostic — the e5 model in `core.embeddings` is
-multilingual, so an English question still matches the Malay passages. Only the
+multilingual, so an English question still matches Malay passages. Only the
 answer language and the labels change.
 """
 from __future__ import annotations
@@ -12,9 +12,9 @@ DEFAULT = "ms"
 
 STRINGS: dict[str, dict[str, str]] = {
     "ms": {
-        "title": "Nota Insurans — DeepSeek RAG",
-        "app_name": "Nota Insurans",
-        "subtitle": "DeepSeek RAG · nota peperiksaan pra-kontrak",
+        "title": "Nota Saya — DeepSeek RAG",
+        "app_name": "Nota Saya",
+        "subtitle": "DeepSeek RAG · nota kajian anda",
         "send": "Hantar",
         "ask_placeholder": "Tanya soalan tentang nota...",
         "clipboard": "Baca Papan Klip",
@@ -33,7 +33,10 @@ STRINGS: dict[str, dict[str, str]] = {
         "searching": "Mencari nota...",
         "sending_image": "Menghantar imej...",
         "read_on_screen": "Dibaca dari skrin",
-        "no_notes": "Tiada nota berkaitan ditemui dalam indeks.",
+        "no_notes": (
+            "Tiada nota berkaitan ditemui. Jika anda belum menambah nota, letakkan "
+            "fail .md dalam folder notes dan jalankan ingest.py."
+        ),
         "error": "ralat",
         "no_clipboard_image": "Tiada imej dalam papan klip. Tekan Win+Shift+S dahulu.",
         "clipboard_not_image": "Papan klip mengandungi fail, bukan imej.",
@@ -44,9 +47,9 @@ STRINGS: dict[str, dict[str, str]] = {
         "no_text": "Tiada teks dikesan dalam kotak imbasan.",
     },
     "en": {
-        "title": "Insurance Notes — DeepSeek RAG",
-        "app_name": "Nota Insurans",
-        "subtitle": "DeepSeek RAG · pre-contract exam notes",
+        "title": "My Notes — DeepSeek RAG",
+        "app_name": "My Notes",
+        "subtitle": "DeepSeek RAG · your study notes",
         "send": "Send",
         "ask_placeholder": "Ask a question about the notes...",
         "clipboard": "Read Clipboard",
@@ -65,7 +68,10 @@ STRINGS: dict[str, dict[str, str]] = {
         "searching": "Searching notes...",
         "sending_image": "Sending image...",
         "read_on_screen": "Read from screen",
-        "no_notes": "No relevant notes found in the index.",
+        "no_notes": (
+            "No relevant notes found. If you have not added any yet, put .md files "
+            "in the notes folder and run ingest.py."
+        ),
         "error": "error",
         "no_clipboard_image": "No image on the clipboard. Press Win+Shift+S first.",
         "clipboard_not_image": "The clipboard holds files, not an image.",
@@ -78,7 +84,7 @@ STRINGS: dict[str, dict[str, str]] = {
 }
 
 _SYSTEM_MS = (
-    "Anda pembantu kajian untuk peperiksaan pra-kontrak ejen insurans Malaysia. "
+    "Anda pembantu kajian yang membantu pengguna mengulang kaji nota mereka. "
     "Jawab HANYA berdasarkan petikan nota yang diberi. Jika nota tidak "
     "mengandungi jawapannya, katakan terus terang bahawa nota tidak "
     "menyebutnya — jangan reka jawapan. Jawab dalam Bahasa Malaysia, ringkas "
@@ -86,11 +92,11 @@ _SYSTEM_MS = (
 )
 
 _SYSTEM_EN = (
-    "You are a study assistant for the Malaysian insurance agent pre-contract "
-    "examination. Answer ONLY from the note excerpts provided. If the notes do "
-    "not contain the answer, say so plainly — never invent one. The notes are "
-    "in Bahasa Malaysia; answer in English, keeping the Malay technical term in "
-    "brackets the first time you use each one. Be concise and precise."
+    "You are a study assistant helping the user revise their own notes. "
+    "Answer ONLY from the note excerpts provided. If the notes do "
+    "not contain the answer, say so plainly — never invent one. Answer in "
+    "English. If the notes are in another language, keep the original technical "
+    "term in brackets the first time you use each one. Be concise and precise."
 )
 
 # Vision pass: transcription only, no reasoning — keeps output tokens tiny.

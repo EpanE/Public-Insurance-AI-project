@@ -1,6 +1,6 @@
 """Organic palette + bundled fonts, shared by chat_app.py and overlay.py.
 
-Colors extracted from the "Nota Insurans" Claude Design mockup. Fonts are
+Colors come from a Claude Design mockup of the app. Fonts are
 registered privately for this process only (Windows `AddFontResourceExW`
 with `FR_PRIVATE`) so nothing is installed system-wide and nothing is left
 behind when the app exits. If registration fails for any reason (not

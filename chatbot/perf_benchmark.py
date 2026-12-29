@@ -23,7 +23,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 from core import perf, rag, scan
 from core.config import PROJECT_ROOT, settings
-from eval_retrieval import question_stems
+from eval_retrieval import load_questions
 
 FONT = PROJECT_ROOT / "assets" / "fonts" / "Figtree-Variable.ttf"
 MAX_FAILURES_IN_A_ROW = 3
@@ -32,7 +32,7 @@ MAX_FAILURES_IN_A_ROW = 3
 def pick_questions(typed: int, scans: int) -> tuple[list[str], list[str]]:
     """Same questions every run. Each list is drawn on its own, so changing one
     count does not change the other list."""
-    stems = [stem for _bab, stem in question_stems(PROJECT_ROOT / "md")]
+    stems = [question for _section, question in load_questions()]
     return (
         random.Random(0).sample(stems, min(typed, len(stems))),
         random.Random(1).sample(stems, min(scans, len(stems))),

@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulasi Peperiksaan</title>
+<style>
+  :root {
+    --bg: #f4f6fb;
+    --panel: #ffffff;
+    --ink: #1c2434;
+    --muted: #5b6472;
+    --border: #dde2ea;
+    --brand: #1b4b91;
+    --brand-dark: #123a72;
+    --ok: #1e8e5a;
+    --ok-bg: #e6f6ee;
+    --bad: #c53030;
+    --bad-bg: #fbe9e9;
+    --warn: #b7791f;
+    --answered: #1b4b91;
+    --current: #ffb020;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+  }
+  .wrap {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 24px 16px 60px;
+  }
+  h1 { font-size: 1.5rem; margin: 0 0 4px; }
+  h2 { font-size: 1.15rem; margin: 0 0 12px; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    box-shadow: 0 1px 3px rgba(20, 30, 60, 0.06);
+  }
+  .subtitle { color: var(--muted); margin: 0 0 20px; }
+  .info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+    margin: 20px 0;
+  }
+  .info-item {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    text-align: center;
+  }
+  .info-item .num { font-size: 1.4rem; font-weight: 700; color: var(--brand); }
+  .info-item .lbl { font-size: 0.8rem; color: var(--muted); margin-top: 2px; }
+  ul.rules { margin: 0; padding-left: 20px; color: var(--muted); line-height: 1.7; }
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.95rem;
+  }
+  .btn-primary {
+    background: var(--brand);
+    color: #fff;
+    padding: 12px 28px;
+    font-weight: 600;
+  }
+  .btn-primary:hover { background: var(--brand-dark); }
+  .btn-secondary {
+    background: var(--bg);
+    color: var(--ink);
+    border: 1px solid var(--border);
+    padding: 12px 24px;
+  }
+  .btn-secondary:hover { background: #e9edf5; }
+  #start-screen .btn-primary { margin-top: 8px; }
+
+  /* Exam screen */
+  #exam-screen { display: none; }
+  .exam-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .timer {
+    font-variant-numeric: tabular-nums;
+    font-size: 1.3rem;
+    font-weight: 700;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 16px;
+  }
+  .timer.low { color: var(--bad); border-color: var(--bad); }
+  .progress-text { color: var(--muted); font-size: 0.9rem; }
+  .q-chapter {
+    display: inline-block;
+    font-size: 0.75rem;
+    color: var(--brand);
+    background: #e8f0fb;
+    border-radius: 6px;
+    padding: 3px 8px;
+    margin-bottom: 10px;
+  }
+  .q-stem { font-size: 1.05rem; line-height: 1.5; margin: 0 0 18px; }
+  .options { display: flex; flex-direction: column; gap: 10px; margin-bottom: 22px; }
+  .option {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    cursor: pointer;
+    transition: border-color .1s, background .1s;
+  }
+  .option:hover { border-color: var(--brand); }
+  .option.selected { border-color: var(--brand); background: #eef4fc; }
+  .option input { margin-top: 3px; flex-shrink: 0; }
+  .option span { line-height: 1.4; }
+  .nav-buttons { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 24px; }
+  .nav-grid-wrap { border-top: 1px solid var(--border); padding-top: 16px; }
+  .nav-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(34px, 1fr));
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .nav-btn {
+    aspect-ratio: 1;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--panel);
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+  .nav-btn.answered { background: var(--answered); color: #fff; border-color: var(--answered); }
+  .nav-btn.current { outline: 2px solid var(--current); outline-offset: 1px; }
+  .legend { display: flex; gap: 16px; font-size: 0.8rem; color: var(--muted); margin-top: 10px; flex-wrap: wrap; }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .dot.answered-dot { background: var(--answered); }
+  .dot.unanswered-dot { background: var(--panel); border: 1px solid var(--border); }
+
+  /* Results */
+  #results-screen { display: none; }
+  .score-banner {
+    text-align: center;
+    border-radius: 12px;
+    padding: 28px;
+    margin-bottom: 20px;
+  }
+  .score-banner.pass { background: var(--ok-bg); border: 1px solid var(--ok); }
+  .score-banner.fail { background: var(--bad-bg); border: 1px solid var(--bad); }
+  .score-banner .big { font-size: 2.4rem; font-weight: 800; }
+  .score-banner.pass .big { color: var(--ok); }
+  .score-banner.fail .big { color: var(--bad); }
+  .score-banner .verdict { font-size: 1.1rem; font-weight: 700; margin-top: 4px; }
+  .score-banner.pass .verdict { color: var(--ok); }
+  .score-banner.fail .verdict { color: var(--bad); }
+
+  table.breakdown { width: 100%; border-collapse: collapse; margin: 16px 0 4px; font-size: 0.88rem; }
+  table.breakdown th, table.breakdown td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+  table.breakdown th { color: var(--muted); font-weight: 600; }
+  .bar-bg { background: var(--border); border-radius: 6px; height: 8px; width: 100%; overflow: hidden; }
+  .bar-fill { background: var(--brand); height: 100%; }
+
+  .review-item {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+  }
+  .review-item.correct { border-left: 4px solid var(--ok); }
+  .review-item.incorrect { border-left: 4px solid var(--bad); }
+  .review-item.skipped { border-left: 4px solid var(--warn); }
+  .review-q { font-weight: 600; margin-bottom: 8px; }
+  .review-opt { padding: 4px 0; font-size: 0.92rem; }
+  .review-opt.your-wrong { color: var(--bad); font-weight: 600; }
+  .review-opt.correct-answer { color: var(--ok); font-weight: 600; }
+  .section-title { margin: 28px 0 12px; }
+  .actions-row { display: flex; gap: 12px; justify-content: center; margin-top: 24px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- START SCREEN -->
+  <div id="start-screen" class="card">
+    <h1>Simulasi Peperiksaan</h1>
+    <p class="subtitle">Bank soalan contoh tentang kitaran air. Gantikan dengan soalan anda sendiri dalam fail ini.</p>
+    <div class="info-grid">
+      <div class="info-item"><div class="num" id="exam-size">–</div><div class="lbl">Soalan</div></div>
+      <div class="info-item"><div class="num">2 jam</div><div class="lbl">Tempoh</div></div>
+      <div class="info-item"><div class="num">50%</div><div class="lbl">Markah Lulus</div></div>
+      <div class="info-item"><div class="num" id="bank-size">–</div><div class="lbl">Bank Soalan</div></div>
+    </div>
+    <ul class="rules">
+      <li>Setiap percubaan menarik soalan secara rawak daripada bank soalan, dan susunan pilihan jawapan turut dirawak — setiap percubaan akan berbeza.</li>
+      <li>Masa akan berkurang secara automatik. Peperiksaan akan dihantar secara automatik apabila masa tamat.</li>
+      <li>Anda boleh bergerak bebas antara soalan menggunakan grid navigasi di bahagian bawah skrin peperiksaan.</li>
+      <li>Tiada markah negatif — jawab soalan yang anda yakin dahulu, kemudian kembali kepada yang belum dijawab.</li>
+    </ul>
+    <button class="btn-primary" id="start-btn">Mula Peperiksaan</button>
+  </div>
+
+  <!-- EXAM SCREEN -->
+  <div id="exam-screen">
+    <div class="exam-top">
+      <div class="progress-text" id="progress-text">Soalan 1 / 100</div>
+      <div class="timer" id="timer">02:00:00</div>
+    </div>
+    <div class="card">
+      <div class="q-chapter" id="q-chapter"></div>
+      <p class="q-stem" id="q-stem"></p>
+      <div class="options" id="q-options"></div>
+      <div class="nav-buttons">
+        <button class="btn-secondary" id="prev-btn">◀ Sebelum</button>
+        <button class="btn-primary" id="submit-btn" style="background:var(--bad)">Hantar Peperiksaan</button>
+        <button class="btn-secondary" id="next-btn">Seterus ▶</button>
+      </div>
+      <div class="nav-grid-wrap">
+        <div class="progress-text">Navigasi Soalan</div>
+        <div class="nav-grid" id="nav-grid"></div>
+        <div class="legend">
+          <span><span class="dot answered-dot"></span> Dijawab</span>
+          <span><span class="dot unanswered-dot"></span> Belum dijawab</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULTS SCREEN -->
+  <div id="results-screen">
+    <div class="score-banner" id="score-banner">
+      <div class="big" id="score-big">0 / 100</div>
+      <div id="score-pct">0%</div>
+      <div class="verdict" id="score-verdict">–</div>
+    </div>
+    <div class="card">
+      <h2>Pecahan Mengikut Bab</h2>
+      <table class="breakdown" id="breakdown-table"></table>
+    </div>
+    <h2 class="section-title">Semakan Penuh</h2>
+    <div id="review-list"></div>
+    <div class="actions-row">
+      <button class="btn-primary" id="retry-btn">Cuba Lagi</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ---- Question bank: an original sample set about the water cycle. ----
+// Replace it with your own questions, from material you have the right to use.
+// bab: topic number, answer: position of the correct option, counting from 0.
+const QUESTION_BANK = [
+{ bab: 1, chapter: "Gambaran Keseluruhan", q: "Apakah yang dimaksudkan dengan kitaran air?", options: ["Pergerakan berterusan air antara laut, udara dan daratan", "Aliran air sungai ke laut sahaja", "Pembentukan air baharu di dalam awan", "Pergerakan ombak di laut"], answer: 0 },
+{ bab: 1, chapter: "Gambaran Keseluruhan", q: "Apakah sumber tenaga yang memacu kitaran air?", options: ["Angin", "Matahari", "Bulan", "Haba dari sungai"], answer: 1 },
+{ bab: 1, chapter: "Gambaran Keseluruhan", q: "Apakah peranan graviti dalam kitaran air?", options: ["Menukarkan air kepada wap", "Menyejukkan udara di atmosfera", "Menarik air turun dan mengalirkannya ke tempat rendah", "Memisahkan garam daripada air laut"], answer: 2 },
+{ bab: 2, chapter: "Penyejatan", q: "Apakah yang berlaku semasa penyejatan?", options: ["Wap air bertukar menjadi titisan air", "Air meresap ke dalam tanah", "Air jatuh dari awan", "Air cecair bertukar menjadi wap air"], answer: 3 },
+{ bab: 2, chapter: "Penyejatan", q: "Dari manakah kebanyakan wap air di atmosfera berasal?", options: ["Laut", "Sungai", "Tasik", "Kolam takungan"], answer: 0 },
+{ bab: 2, chapter: "Penyejatan", q: "Keadaan manakah yang mempercepat penyejatan?", options: ["Suhu rendah dan udara lembap", "Udara kering dan angin kencang", "Permukaan air yang kecil", "Udara yang tidak bergerak"], answer: 1 },
+{ bab: 2, chapter: "Penyejatan", q: "Mengapakah air hujan ialah air tawar walaupun asalnya dari laut?", options: ["Awan menapis garam", "Hujan bercampur dengan air sungai", "Garam tidak ikut menyejat", "Garam hilang semasa hujan turun"], answer: 2 },
+{ bab: 3, chapter: "Transpirasi", q: "Melalui bahagian manakah tumbuhan membebaskan kebanyakan wap air?", options: ["Hujung akar", "Kulit batang", "Kelopak bunga", "Stomata pada daun"], answer: 3 },
+{ bab: 3, chapter: "Transpirasi", q: "Apakah nama bagi gabungan penyejatan dan transpirasi?", options: ["Sejatpeluhan", "Pemeluwapan", "Penyusupan", "Kerpasan"], answer: 0 },
+{ bab: 3, chapter: "Transpirasi", q: "Bahagian tumbuhan manakah yang menyerap air dari tanah?", options: ["Daun", "Akar", "Stomata", "Bunga"], answer: 1 },
+{ bab: 4, chapter: "Pemeluwapan", q: "Bilakah wap air memeluwap?", options: ["Apabila udara menjadi lebih panas", "Apabila angin bertiup kencang", "Apabila udara menyejuk", "Apabila tanah menjadi kering"], answer: 2 },
+{ bab: 4, chapter: "Pemeluwapan", q: "Titisan awan terbentuk apabila wap air memeluwap pada apa?", options: ["Daun tumbuhan", "Permukaan jalan", "Lapisan akuifer", "Zarah halus seperti debu dan garam laut"], answer: 3 },
+{ bab: 4, chapter: "Pemeluwapan", q: "Contoh pemeluwapan dalam kehidupan harian ialah", options: ["titisan air pada bahagian luar gelas berisi ais", "baju basah menjadi kering di ampaian", "air mengalir ke dalam longkang", "air meresap ke dalam pasir"], answer: 0 },
+{ bab: 5, chapter: "Kerpasan", q: "Antara berikut, yang manakah BUKAN sejenis kerpasan?", options: ["Salji", "Larian permukaan", "Hujan batu", "Hujan beku"], answer: 1 },
+{ bab: 5, chapter: "Kerpasan", q: "Mengapakah titisan awan akhirnya jatuh sebagai hujan?", options: ["Titisan bertukar menjadi wap", "Angin berhenti bertiup", "Titisan bergabung dan menjadi cukup berat", "Udara menjadi lebih panas"], answer: 2 },
+{ bab: 6, chapter: "Larian Permukaan dan Penyusupan", q: "Apakah nama bagi lapisan batu atau tanah yang menyimpan air bawah tanah?", options: ["Stomata", "Atmosfera", "Kolam takungan", "Akuifer"], answer: 3 },
+{ bab: 6, chapter: "Larian Permukaan dan Penyusupan", q: "Mengapakah tanah berpasir menyerap air lebih cepat daripada tanah liat?", options: ["Ruang antara zarahnya lebih besar", "Zarahnya lebih ringan daripada air", "Pasir menarik wap air dari udara", "Pasir sentiasa lebih sejuk"], answer: 0 },
+{ bab: 6, chapter: "Larian Permukaan dan Penyusupan", q: "Air hujan yang mengalir di atas tanah menuju sungai dipanggil", options: ["penyusupan", "larian permukaan", "sejatpeluhan", "air bawah tanah"], answer: 1 },
+{ bab: 7, chapter: "Kesan Aktiviti Manusia", q: "Bagaimanakah jalan dan bangunan meningkatkan risiko banjir kilat?", options: ["Bangunan menambah transpirasi", "Jalan menyejukkan awan", "Permukaan kalis air mengurangkan penyusupan", "Permukaan kalis air mengurangkan larian permukaan"], answer: 2 },
+{ bab: 7, chapter: "Kesan Aktiviti Manusia", q: "Apakah kesan penebangan hutan terhadap kitaran air?", options: ["Transpirasi bertambah", "Tanah menjadi kurang terdedah kepada hakisan", "Air bawah tanah menjadi masin", "Transpirasi berkurang"], answer: 3 }
+];
+
+const EXAM_SIZE = 100; // a smaller bank gives a shorter exam
+const EXAM_SECONDS = 2 * 60 * 60;
+const PASS_PCT = 50;
+
+let examQuestions = [];
+let userAnswers = [];
+let currentIndex = 0;
+let timeLeft = EXAM_SECONDS;
+let timerInterval = null;
+
+document.getElementById("bank-size").textContent = QUESTION_BANK.length;
+document.getElementById("exam-size").textContent = Math.min(EXAM_SIZE, QUESTION_BANK.length);
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function buildExam() {
+  const drawn = shuffle(QUESTION_BANK).slice(0, EXAM_SIZE);
+  examQuestions = drawn.map(item => {
+    const optIndexes = shuffle([0, 1, 2, 3]);
+    const options = optIndexes.map(i => item.options[i]);
+    const answer = optIndexes.indexOf(item.answer);
+    return { bab: item.bab, chapter: item.chapter, q: item.q, options, answer };
+  });
+  userAnswers = new Array(examQuestions.length).fill(null);
+  currentIndex = 0;
+  timeLeft = EXAM_SECONDS;
+}
+
+function formatTime(sec) {
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = sec % 60;
+  return [h, m, s].map(v => String(v).padStart(2, "0")).join(":");
+}
+
+function startTimer() {
+  const el = document.getElementById("timer");
+  clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    el.textContent = formatTime(Math.max(timeLeft, 0));
+    if (timeLeft <= 300) el.classList.add("low");
+    if (timeLeft <= 0) {
+      clearInterval(timerInterval);
+      finishExam();
+    }
+  }, 1000);
+  el.textContent = formatTime(timeLeft);
+}
+
+function renderQuestion() {
+  const item = examQuestions[currentIndex];
+  document.getElementById("progress-text").textContent = `Soalan ${currentIndex + 1} / ${examQuestions.length}`;
+  document.getElementById("q-chapter").textContent = `Bab ${item.bab} — ${item.chapter}`;
+  document.getElementById("q-stem").textContent = item.q;
+  const optsEl = document.getElementById("q-options");
+  optsEl.innerHTML = "";
+  item.options.forEach((optText, i) => {
+    const label = document.createElement("label");
+    label.className = "option" + (userAnswers[currentIndex] === i ? " selected" : "");
+    label.innerHTML = `<input type="radio" name="opt" ${userAnswers[currentIndex] === i ? "checked" : ""}> <span></span>`;
+    label.querySelector("span").textContent = optText;
+    label.addEventListener("click", () => {
+      userAnswers[currentIndex] = i;
+      renderQuestion();
+      renderNavGrid();
+    });
+    optsEl.appendChild(label);
+  });
+  document.getElementById("prev-btn").disabled = currentIndex === 0;
+  document.getElementById("next-btn").disabled = currentIndex === examQuestions.length - 1;
+}
+
+function renderNavGrid() {
+  const grid = document.getElementById("nav-grid");
+  grid.innerHTML = "";
+  examQuestions.forEach((_, i) => {
+    const btn = document.createElement("button");
+    btn.className = "nav-btn" + (userAnswers[i] !== null ? " answered" : "") + (i === currentIndex ? " current" : "");
+    btn.textContent = i + 1;
+    btn.addEventListener("click", () => {
+      currentIndex = i;
+      renderQuestion();
+      renderNavGrid();
+    });
+    grid.appendChild(btn);
+  });
+}
+
+function finishExam() {
+  clearInterval(timerInterval);
+  document.getElementById("exam-screen").style.display = "none";
+  document.getElementById("results-screen").style.display = "block";
+  gradeExam();
+}
+
+function gradeExam() {
+  let correct = 0;
+  const byChapter = {};
+  examQuestions.forEach((item, i) => {
+    const chapterKey = item.bab;
+    if (!byChapter[chapterKey]) byChapter[chapterKey] = { chapter: item.chapter, correct: 0, total: 0 };
+    byChapter[chapterKey].total++;
+    if (userAnswers[i] === item.answer) {
+      correct++;
+      byChapter[chapterKey].correct++;
+    }
+  });
+  const pct = Math.round((correct / examQuestions.length) * 1000) / 10;
+  const passed = pct >= PASS_PCT;
+
+  const banner = document.getElementById("score-banner");
+  banner.className = "score-banner " + (passed ? "pass" : "fail");
+  document.getElementById("score-big").textContent = `${correct} / ${examQuestions.length}`;
+  document.getElementById("score-pct").textContent = `${pct}%`;
+  document.getElementById("score-verdict").textContent = passed ? "LULUS" : "GAGAL";
+
+  const table = document.getElementById("breakdown-table");
+  let html = "<tr><th>Bab</th><th>Betul</th><th></th></tr>";
+  Object.keys(byChapter).map(Number).sort((a, b) => a - b).forEach(bab => {
+    const row = byChapter[bab];
+    const rowPct = Math.round((row.correct / row.total) * 100);
+    html += `<tr><td>Bab ${bab} — ${row.chapter}</td><td>${row.correct}/${row.total}</td>
+      <td><div class="bar-bg"><div class="bar-fill" style="width:${rowPct}%"></div></div></td></tr>`;
+  });
+  table.innerHTML = html;
+
+  const reviewList = document.getElementById("review-list");
+  reviewList.innerHTML = "";
+  examQuestions.forEach((item, i) => {
+    const ua = userAnswers[i];
+    const state = ua === null ? "skipped" : (ua === item.answer ? "correct" : "incorrect");
+    const div = document.createElement("div");
+    div.className = "review-item " + state;
+    let optsHtml = "";
+    item.options.forEach((optText, oi) => {
+      let cls = "review-opt";
+      if (oi === item.answer) cls += " correct-answer";
+      else if (oi === ua) cls += " your-wrong";
+      const marker = oi === item.answer ? "✓ " : (oi === ua ? "✗ " : "&nbsp;&nbsp;");
+      optsHtml += `<div class="${cls}">${marker}${optText}</div>`;
+    });
+    div.innerHTML = `<div class="q-chapter">Soalan ${i + 1} — Bab ${item.bab}</div>
+      <div class="review-q">${item.q}</div>
+      ${optsHtml}`;
+    reviewList.appendChild(div);
+  });
+}
+
+document.getElementById("start-btn").addEventListener("click", () => {
+  buildExam();
+  document.getElementById("start-screen").style.display = "none";
+  document.getElementById("exam-screen").style.display = "block";
+  document.getElementById("timer").classList.remove("low");
+  renderQuestion();
+  renderNavGrid();
+  startTimer();
+});
+
+document.getElementById("prev-btn").addEventListener("click", () => {
+  if (currentIndex > 0) { currentIndex--; renderQuestion(); renderNavGrid(); }
+});
+document.getElementById("next-btn").addEventListener("click", () => {
+  if (currentIndex < examQuestions.length - 1) { currentIndex++; renderQuestion(); renderNavGrid(); }
+});
+document.getElementById("submit-btn").addEventListener("click", () => {
+  const unanswered = userAnswers.filter(a => a === null).length;
+  if (unanswered > 0) {
+    if (!confirm(`Anda masih mempunyai ${unanswered} soalan yang belum dijawab. Hantar peperiksaan sekarang?`)) return;
+  } else {
+    if (!confirm("Hantar peperiksaan sekarang?")) return;
+  }
+  finishExam();
+});
+document.getElementById("retry-btn").addEventListener("click", () => {
+  document.getElementById("results-screen").style.display = "none";
+  document.getElementById("start-screen").style.display = "block";
+});
+</script>
+</body>
+</html>

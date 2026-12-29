@@ -1,5 +1,5 @@
 @echo off
-REM Launcher for the Nota Insurans chat app.
+REM Launcher for the study notes chat app.
 REM Checks the things that actually go wrong before handing off to Python.
 setlocal
 cd /d "%~dp0"
@@ -15,7 +15,7 @@ if errorlevel 1 goto no_key
 if not exist "data\chroma_db\chroma.sqlite3" goto need_index
 
 :launch
-echo Starting Nota Insurans...
+echo Starting the chat app...
 "%PY%" chat_app.py
 if errorlevel 1 goto crashed
 exit /b 0
@@ -24,15 +24,25 @@ exit /b 0
 :need_index
 echo.
 echo The vector index has not been built yet.
-echo Building it reads the notes in md\ and takes about 90 seconds.
+echo Building it reads your notes and can take a minute or two.
 echo This is a one-time step - afterwards the app starts immediately.
 echo.
 set /p BUILD="Build it now? (y/n): "
 if /i not "%BUILD%"=="y" goto skipped_index
 echo.
 "%PY%" ingest.py
+if errorlevel 2 goto no_notes
 if errorlevel 1 goto ingest_failed
 echo.
+goto launch
+
+:no_notes
+echo.
+echo The app will still open. It cannot answer from notes until you add some
+echo and build the index with:
+echo     venv\Scripts\python.exe ingest.py
+echo.
+pause
 goto launch
 
 :skipped_index
@@ -56,7 +66,7 @@ echo.
 echo [error] Virtual environment not found at %PY%
 echo.
 echo Create it, then install the dependencies:
-echo     "C:\Users\Epan\AppData\Local\Programs\Python\Python311\python.exe" -m venv venv
+echo     py -3.11 -m venv venv
 echo     venv\Scripts\python.exe -m pip install -r requirements.txt
 echo.
 pause

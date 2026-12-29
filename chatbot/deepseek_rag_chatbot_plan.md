@@ -1,8 +1,7 @@
 # Local RAG Chatbot with DeepSeek — Project Plan & Status
 
-A desktop chat app that answers questions from the Malaysian insurance
-pre-contract exam notes in `md/` (RAG = Retrieval-Augmented Generation),
-powered by the DeepSeek API, plus a floating scan box that answers questions
+A desktop chat app that answers questions from your own study notes in
+`notes/` (RAG = Retrieval-Augmented Generation), powered by the DeepSeek API, plus a floating scan box that answers questions
 straight off the screen.
 
 Last updated: 2026-08-22.
@@ -30,11 +29,10 @@ Last updated: 2026-08-22.
 |---|---|
 | Streaming responses | Answers arrive fast enough at this length; would complicate the worker/queue path in `core/threading_util.py` |
 | Save/reload chat history | Deliberately dropped — it fights Phase 9. Persisted history is the usual way these apps start resending an ever-growing prompt |
-| Incremental re-ingestion | `ingest.py` rebuilds the whole index each run; at 34 chapters that takes under a minute, so hashing files to skip unchanged ones has not paid for itself yet |
+| Incremental re-ingestion | `ingest.py` rebuilds the whole index each run; at a few dozen chapters that takes a minute or two, so hashing files to skip unchanged ones has not paid for itself yet |
 | `deepseek-v4-pro` toggle | Flash answers the exam questions well; the model id is already a config knob (`LLM_MODEL`), so this is a UI affordance, not new plumbing |
 | Clickable source files | Sources are shown as heading paths, not links |
 | Global hotkey for Scan | The overlay button is one click; a system-wide hotkey would need a new dependency (`keyboard` / `pynput`) |
-| Retrieval misses | `eval_retrieval.py` sits at 27/30 = 90%. Chapters 18, 20 and 29 each miss one question — acceptable against the ≥80% gate, but chunking for those three is the place to look if answers feel off |
 
 ---
 
@@ -60,7 +58,7 @@ interior. Embedding and storage run entirely on the machine.
 ### How it connects
 
 ```
-md/ chapters (+ optional Obsidian vault)
+notes/ files (+ optional Obsidian vault)
         │
         ▼  run once, re-run when notes change
    ingest.py → chunk → embed (local) → ChromaDB (local, on disk)
@@ -93,9 +91,10 @@ Chat window (chat_app.py)                     │
 ## 2. Project structure (as built)
 
 ```
-00 Public Insurance/
+chatbot/
 ├── venv/                     # Windows-native virtual environment
-├── md/                       # 34 chapters + TOC + answer key
+├── notes/                    # your own .md notes, ignored by git
+├── samples/                  # original sample note + questions
 ├── data/
 │   ├── chroma_db/            # ChromaDB storage
 │   └── prefs.json            # UI language choice
@@ -130,15 +129,13 @@ through the `openai` package. The throwaway `test_deepseek.py` was not kept.
 
 **Phase 2 — Ingest.** `ingest.py` + `core/chunker.py` walk each corpus root,
 strip frontmatter/TOC/nav, split on headings, and store chunks with
-`heading_path` metadata. `00 - Kandungan.md` and `31 - Jawapan.md` are skipped.
-Self-assessment MCQs are excluded from the index (the PDF conversion interleaved
-their option blocks under the wrong stems) and reused as eval data.
+`heading_path` metadata. Files named in `SKIP_FILES` are skipped, and self-test
+MCQs in `[!question]` callouts are excluded from the index.
 
 **Phase 3 — Retrieval + LLM.** `core/rag.py`: embed → query top-k → build a
 "answer only from these excerpts" prompt → call DeepSeek → return text plus
-distinct source labels. `eval_retrieval.py` checks the retrieved chapter against
-the chapter each self-assessment question came from; the gate is 80%, current
-score 90%.
+distinct source labels. `eval_retrieval.py` checks the retrieved section against
+the section each question belongs to; the gate is 80%.
 
 **Phase 4 — GUI.** `chat_app.py` in customtkinter: scrollable log, entry box,
 Send. API calls run off-thread.
@@ -192,9 +189,9 @@ The toggle appears in both the chat header and the overlay bar, and the two stay
 in sync. Switching retranslates the live widgets — no restart.
 
 Retrieval is untouched by the setting: the e5 embedding model is multilingual,
-so an English question still matches the Malay passages. In EN mode the system
-prompt tells the model the notes are in Bahasa Malaysia, to answer in English,
-and to keep each Malay technical term in brackets on first use.
+so an English question still matches Malay passages. In EN mode the system
+prompt tells the model to answer in English and to keep each original technical
+term in brackets on first use.
 
 **Verified:** labels retranslate in place, the choice survives a restart, and
 `lang` reaches the model call rather than only the UI.
@@ -240,9 +237,8 @@ python -m core.overlay     # overlay alone
   `deepseek-v4-flash-vision-exp`. The retired `deepseek-chat` /
   `deepseek-reasoner` names (dropped 2026-07-24) will fail.
 - **API key**: stays in `.env`, which is gitignored.
-- **Privacy**: retrieved chunks and the scanned image are sent to DeepSeek.
-  `md/` is published textbook material; a personal vault added via
-  `CORPUS_ROOTS` is not.
+- **Privacy**: passages retrieved from your notes and the scanned image are sent
+  to DeepSeek.
 - **Windows only, natively**: the overlay needs the real desktop. WSL is the
   wrong place for it.
 - **Overlay vs. protected windows**: some fullscreen or DRM-protected surfaces
@@ -256,7 +252,6 @@ python -m core.overlay     # overlay alone
 
 ## 9. Next, if it comes up
 
-1. Chunking pass on chapters 18, 20 and 29 to close the three eval misses.
-2. Global hotkey for Scan, so the overlay never needs a click.
-3. Multi-question mode: scan a whole page, answer each MCQ in one pass.
-4. `deepseek-v4-pro` toggle on the overlay bar for questions Flash gets wrong.
+1. Global hotkey for Scan, so the overlay never needs a click.
+2. Multi-question mode: scan a whole page, answer each MCQ in one pass.
+3. `deepseek-v4-pro` toggle on the overlay bar for questions Flash gets wrong.

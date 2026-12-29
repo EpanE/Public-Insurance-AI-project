@@ -1,11 +1,10 @@
-"""Markdown -> chunks, tuned for the Obsidian-flavoured files in md/.
+"""Markdown -> chunks, tuned for the Obsidian-flavoured notes in CORPUS_ROOTS.
 
-The insurance chapters carry a lot of material that must not reach the index:
+Textbook-style notes carry a lot of material that must not reach the index:
 YAML frontmatter, a nav line of wikilinks, a `## Kandungan Bab` table of
 contents, `<!-- ms. NN -->` page markers, and `> [!question]-` callouts holding
-self-assessment MCQs. The MCQs are additionally scrambled by the PDF->md
-conversion (option blocks land under the wrong stem), so they are pulled out
-separately for use as eval data rather than indexed as knowledge.
+self-assessment MCQs, which are pulled out separately rather than indexed as
+knowledge. Text before the first heading is filed under the file name.
 """
 from __future__ import annotations
 
@@ -55,7 +54,7 @@ class Chunk:
 
 @dataclass
 class QuestionBlock:
-    """A `[!question]` callout, kept out of the index but useful for eval."""
+    """A `[!question]` callout, kept out of the index."""
     source_file: str
     bab: str | None
     text: str
@@ -121,7 +120,7 @@ def chunk_markdown(
     muka_surat = meta.get("muka_surat_buku")
 
     heading_stack: list[str] = []
-    sections: list[tuple[str, list[str]]] = []  # (heading_path, lines)
+    sections: list[tuple[str, list[str]]] = [(path.stem, [])]  # (heading_path, lines)
     questions: list[QuestionBlock] = []
     q_buffer: list[str] = []
     in_question = False

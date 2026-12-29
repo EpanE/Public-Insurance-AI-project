@@ -2,8 +2,8 @@
 
 Each turn is appended as its own set of widgets inside a CTkScrollableFrame,
 rather than as text runs in a single textbox — this is what lets the user
-turn and the assistant turn look like distinct cards (per the Nota Insurans
-design) instead of one continuous log.
+turn and the assistant turn look like distinct cards (per the design
+mockup) instead of one continuous log.
 """
 from __future__ import annotations
 

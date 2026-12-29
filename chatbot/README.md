@@ -1,7 +1,7 @@
-# Nota Insurans — Local RAG Chatbot
+# Local RAG Chatbot for study notes
 
-Desktop chat over the insurance pre-contract exam notes in `md/` (34 Bahasa
-Malaysia chapters), answered by DeepSeek and grounded in retrieved chunks.
+Desktop chat over your own Markdown notes, answered by DeepSeek and grounded in
+retrieved chunks. The notes folder starts empty; a small sample is included.
 A resizable on-screen scan box answers questions without leaving the page they
 are on, and the whole UI switches between Bahasa Malaysia and English.
 
@@ -9,27 +9,33 @@ are on, and the whole UI switches between Bahasa Malaysia and English.
 
 0. All commands below assume your terminal's working directory is this
    `chatbot/` folder (`cd chatbot` from the repo root first).
-1. `venv` is already created against Python 3.11. Activate it:
+1. Create a Python 3.11 virtual environment and install the dependencies:
    ```
+   py -3.11 -m venv venv
    venv\Scripts\activate
+   python -m pip install -r requirements.txt
    ```
-2. Put your DeepSeek key in `.env` (get one at platform.deepseek.com):
+2. Copy `.env.example` to `.env` and add your DeepSeek key (get one at platform.deepseek.com):
    ```
    DEEPSEEK_API_KEY=sk-...
    ```
-3. To also index a personal Obsidian vault, add it as a second root in `.env`:
+3. Put your own `.md` notes in `notes/`. Git ignores that folder's contents. To
+   index an Obsidian vault as well, add it as a second root in `.env`:
    ```
-   CORPUS_ROOTS=insurance=md;vault=C:\Users\Epan\Documents\MyVault
+   CORPUS_ROOTS=notes=notes;vault=C:\path\to\MyVault
    ```
-   Note: chunks retrieved from that vault get sent to DeepSeek as part of an
-   answer. `md/` is published textbook material, so only the vault carries
-   that concern.
+   To try the app before adding notes, use the sample instead:
+   ```
+   CORPUS_ROOTS=sample=samples
+   ```
+   Passages retrieved from your notes are sent to DeepSeek as part of each
+   question. Only use material you have the right to copy and convert.
 
 ## Run
 
 ```
 python ingest.py           # build the index (rerun after notes change)
-python eval_retrieval.py   # retrieval smoke test, must pass >= 80%
+python eval_retrieval.py   # retrieval check on the sample note, passes at >= 80%
 python chat_app.py         # the GUI
 python -m core.overlay     # just the scan box, no chat window
 ```
@@ -38,7 +44,8 @@ Or just double-click `run.bat` — it checks the venv, the API key and the
 index (offering to build it if missing), then starts the GUI. A console window
 stays behind the app so a crash leaves its traceback readable.
 
-`ingest.py` rebuilds from scratch each run — fine at this corpus size.
+`ingest.py` rebuilds from scratch each run, which is fine for a few dozen
+chapters. With no notes, the app still opens and tells you to add some.
 
 ## The scan box
 
@@ -50,11 +57,11 @@ A red-bordered box floats above every other window:
 - the middle is a real hole — you can read through it and click through it, so
   the page underneath stays scrollable while the box sits on it;
 - press **Imbas / Scan**. The answer opens in a panel below the box, with the
-  chapters it came from and the text the model read off the screen.
+  sections it came from and the text the model read off the screen.
 
 Each scan is two API calls: the vision model transcribes what is inside the box,
 then that text goes through the normal retrieval path so the answer is grounded
-in the notes and cites chapters.
+in the notes and cites sections.
 
 Win+Shift+S still works — **Baca Papan Klip / Read Clipboard** answers from
 whatever image is on the clipboard. That is the fallback for fullscreen or
@@ -64,9 +71,9 @@ protected windows the overlay cannot sit on top of.
 
 The `MS | EN` toggle switches the interface labels *and* the answer language,
 and is remembered in `data/prefs.json` (initial value: `DEFAULT_LANG` in
-`.env`). The notes stay Bahasa Malaysia either way — retrieval is unaffected
-because the embedding model is multilingual, and in EN mode the model is told to
-answer in English while keeping Malay technical terms in brackets.
+`.env`). Your notes are not translated: the embedding model is multilingual, so
+questions match across languages, and in EN mode the model answers in English
+and keeps original technical terms in brackets.
 
 ## Cost
 
@@ -134,19 +141,21 @@ No API calls: every model reply is fake.
 | `core/overlay.py` | the floating scan box and its result panel |
 | `core/perf.py` | times each request and writes `logs/<date>/` |
 | `core/threading_util.py` | run blocking calls off the UI thread |
-| `eval_retrieval.py` | chapter hit-rate against the self-assessment questions |
+| `eval_retrieval.py` | section hit-rate against a question file |
 | `perf_report.py` | turns the logs into a text report with suggestions |
 | `perf_benchmark.py` | fixed question set for before/after timing (paid calls) |
 | `chat_app.py` | customtkinter GUI |
 
 ## Notes on the corpus
 
-- Chapter self-assessment MCQs live in `[!question]` callouts. The PDF→md
-  conversion interleaved option blocks under the wrong stems, so they are
-  excluded from the index and used only as eval data (question → expected
-  chapter).
-- `00 - Kandungan.md` and `31 - Jawapan.md` are skipped at ingest — pure
-  navigation and answer letters, no retrievable knowledge.
+- Notes are Markdown files. Headings become the section names shown as sources;
+  text before the first heading is filed under the file name.
+- Self-test questions in `[!question]` callouts are left out of the index, so
+  the app does not quote a question as if it were an answer.
+- List contents pages and answer keys in `SKIP_FILES` in `.env` to leave them
+  out too.
+- `eval_retrieval.py --questions my_questions.json` runs the same check on your
+  own notes; `samples/soalan.json` shows the format.
 - Model ids: `deepseek-v4-flash`, `deepseek-v4-pro`,
   `deepseek-v4-flash-vision-exp`. The old `deepseek-chat` /
   `deepseek-reasoner` names were retired 2026-07-24.
